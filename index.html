@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Warehouse robots and drone</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="3D browser simulator: mobile robots carry boxes around obstacles while a drone checks the shelves.">
+<meta property="og:title" content="Warehouse robots and drone"><meta property="og:description" content="Mobile robots plan routes with lidar while a drone checks the stock. A 3D simulation in your browser.">
+<meta property="og:image" content="https://ahmedaljafari.github.io/warehouse-robots-drone/images/overview.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231d4f91'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23ffc629'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;750&display=swap">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:500 15px/1.4 Archivo,system-ui,sans-serif;color:#16243a;background:#dfe3e6;display:grid;grid-template-columns:minmax(0,1fr) 340px;overflow:hidden}
+#stage{position:relative;min-width:0;min-height:0}#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#views{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}#views button{pointer-events:auto}
+#note{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);background:#16243a;color:#fff;padding:8px 12px;border-radius:6px}
+aside{background:#fff;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:18px;border-left:1px solid #c6ccd2}
+h1{font-size:21px;line-height:1.15;font-weight:750;margin:0}h2{font-size:15px;font-weight:750;margin:0 0 8px}p{margin:0}
+button{font:600 14px Archivo,system-ui,sans-serif;min-height:40px;padding:0 13px;border-radius:6px;border:1px solid #b4bdc7;background:#fff;color:#16243a;cursor:pointer}
+button:hover{border-color:#1d4f91}button[aria-pressed=true]{background:#1d4f91;border-color:#1d4f91;color:#fff}button.main{background:#ffc629;border-color:#d9a200}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #e8702a;outline-offset:2px}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>*{flex:1}label{display:block}input[type=range]{width:100%;height:32px;margin:0;accent-color:#1d4f91}
+table{width:100%;border-collapse:collapse}td{padding:6px 0;border-top:1px solid #e3e7ea;vertical-align:top}td:first-child{width:78px;font-weight:600}td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:8px}
+.dim{color:#54616f;font-size:14px}canvas#stock{width:100%;display:block}#log{list-style:none;margin:0;padding:0;font-size:14px;min-height:130px}#log li{padding:3px 0;display:flex;gap:8px}#log time{color:#54616f;font-variant-numeric:tabular-nums;flex:none}
+.key{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-top:6px}.key i{display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:2px}
+@media(max-width:800px){body{display:block;overflow:auto}#stage{height:58vh;position:sticky;top:0;z-index:1}aside{border:0;overflow:visible}#views{gap:4px;left:8px;right:8px;bottom:8px}#views button{padding:0 9px;font-size:13px}}
+</style></head><body>
+<div id="stage"><canvas id="gl" aria-label="3D view of the warehouse"></canvas><p id="note" role="status">Loading</p>
+<div id="views"><button data-v="all" aria-pressed="true">Overview</button><button data-v="robot" aria-pressed="false">Robot 1</button><button data-v="drone" aria-pressed="false">Drone</button><button data-v="cam" aria-pressed="false">Drone camera</button><button id="rays" aria-pressed="true">Lidar and routes</button></div></div>
+<aside><h1>Warehouse robots and drone</h1>
+<section><div class="row"><button class="main" id="play">Pause</button><button id="reset">Restart</button></div>
+<div class="row" id="speed" role="group" aria-label="Speed" style="margin-top:6px"><button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button><button data-s="4" aria-pressed="false">4×</button><button data-s="8" aria-pressed="false">8×</button></div>
+<p class="dim" style="margin-top:8px">Click the floor to drop a box in the way. Click the box again to remove it.</p></section>
+<section><h2>Mobile robots</h2><table><tbody id="bots"></tbody></table></section>
+<section><h2>Drone</h2><table><tbody id="fly"></tbody></table><div class="row" style="margin:8px 0"><button id="scan">Return to pad</button></div>
+<label>Wind in the hall: <span id="wv">0.0 m/s</span><input type="range" id="wind" min="0" max="3" step="0.5" value="0"></label></section>
+<section><h2>Stock check</h2><canvas id="stock" width="616" height="372" role="img" aria-label="Map of shelf labels read by the drone"></canvas>
+<div class="key"><span><i style="background:#2f8f5b"></i>Box there</span><span><i style="background:#9aa5b1"></i>Empty, as booked</span><span><i style="background:#d3382c"></i>Missing</span><span><i style="background:#e3e7ea"></i>Not read</span></div></section>
+<section><h2>Messages</h2><ul id="log"></ul></section></aside>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="core.js"></script><script src="scene.js"></script><script src="app.js"></script></body></html>
